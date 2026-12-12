@@ -66,6 +66,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         mutableStateOf(false)
     }
 
+    var sessionStarted by remember {
+        mutableStateOf(false)
+    }
+
     LaunchedEffect(isRunning) {
         while (isRunning && remainingSeconds > 0) {
             delay(1000L)
@@ -74,6 +78,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
         if (remainingSeconds == 0) {
             isRunning = false
+            sessionStarted = false
         }
     }
 
@@ -117,8 +122,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         ) {
             listOf(5, 10, 20, 30).forEach { minutes ->
                 OutlinedButton(
+                    enabled = !sessionStarted,
                     onClick = {
                         selectedMinutes = minutes
+                        remainingSeconds = minutes * 60
                     }
                 ) {
                     Text("${minutes}m")
@@ -128,13 +135,36 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Start button
+        // Start/Pause/Resume button
         Button(
             onClick = {
-                isRunning = true
+                if (remainingSeconds == 0) {
+                    remainingSeconds = selectedMinutes * 60
+                }
+
+                sessionStarted = true
+                isRunning = !isRunning
             }
         ) {
-            Text("Start Meditation")
+            Text(
+                when {
+                    isRunning -> "Pause"
+                    sessionStarted -> "Resume"
+                    else -> "Start Meditation"
+                }
+            )
+        }
+
+        // Reset button
+        OutlinedButton(
+            enabled = sessionStarted,
+            onClick = {
+                isRunning = false
+                sessionStarted = false
+                remainingSeconds = selectedMinutes * 60
+            }
+        ) {
+            Text("Reset")
         }
     }
 }
