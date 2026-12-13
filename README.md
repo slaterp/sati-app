@@ -1,1 +1,1 @@
-A simple meditation app :)
+A simple, distraction-free meditation app :)
