@@ -30,6 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.delay
+import android.content.Context
+import android.media.MediaPlayer
+import androidx.compose.ui.platform.LocalContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,13 +73,16 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         mutableStateOf(false)
     }
 
+    val context = LocalContext.current
+
     LaunchedEffect(isRunning) {
         while (isRunning && remainingSeconds > 0) {
             delay(1000L)
             remainingSeconds--
         }
 
-        if (remainingSeconds == 0) {
+        if (remainingSeconds == 0 && sessionStarted) {
+            playBell(context)
             isRunning = false
             sessionStarted = false
         }
@@ -142,6 +148,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     remainingSeconds = selectedMinutes * 60
                 }
 
+                if (!sessionStarted) {
+                    playBell(context)
+                }
+
                 sessionStarted = true
                 isRunning = !isRunning
             }
@@ -167,6 +177,20 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Text("Reset")
         }
     }
+}
+
+
+fun playBell(context: Context) {
+    val player = MediaPlayer.create(
+        context,
+        R.raw.meditation_bell
+    ) ?: return
+
+    player.setOnCompletionListener {
+        it.release()
+    }
+
+    player.start()
 }
 
 
