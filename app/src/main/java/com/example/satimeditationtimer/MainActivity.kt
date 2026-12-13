@@ -57,34 +57,29 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
 
-    var selectedMinutes by remember {
-        mutableIntStateOf(20)
-    }
-
-    var remainingSeconds by remember {
-        mutableIntStateOf(20 * 60)
-    }
-
-    var isRunning by remember {
-        mutableStateOf(false)
-    }
-
-    var sessionStarted by remember {
-        mutableStateOf(false)
+    var uiState by remember {
+        mutableStateOf(TimerUiState())
     }
 
     val context = LocalContext.current
 
-    LaunchedEffect(isRunning) {
-        while (isRunning && remainingSeconds > 0) {
+    LaunchedEffect(uiState.isRunning) {
+        while (uiState.isRunning && uiState.remainingSeconds > 0) {
             delay(1000L)
-            remainingSeconds--
+
+            // Decrement the UI State's remaining seconds :)
+            uiState = uiState.copy(
+                remainingSeconds = uiState.remainingSeconds - 1
+            )
         }
 
-        if (remainingSeconds == 0 && sessionStarted) {
+        if (uiState.remainingSeconds == 0 && uiState.sessionStarted) {
             playBell(context)
-            isRunning = false
-            sessionStarted = false
+
+            uiState = uiState.copy(
+                isRunning = false,
+                sessionStarted = false
+            )
         }
     }
 
@@ -113,10 +108,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
         // Timer text
         Text(
-            text = "%02d:%02d".format(
-                remainingSeconds / 60,
-                remainingSeconds % 60
-            ),
+            text = formatTime(uiState.remainingSeconds),
             fontSize = 56.sp
         )
 
@@ -128,10 +120,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         ) {
             listOf(5, 10, 20, 30).forEach { minutes ->
                 OutlinedButton(
-                    enabled = !sessionStarted,
+                    enabled = !uiState.sessionStarted,
                     onClick = {
-                        selectedMinutes = minutes
-                        remainingSeconds = minutes * 60
+
+                        uiState = uiState.copy(
+                            selectedMinutes = minutes,
+                            remainingSeconds = minutes * 60
+                        )
+
+
                     }
                 ) {
                     Text("${minutes}m")
@@ -144,22 +141,26 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         // Start/Pause/Resume button
         Button(
             onClick = {
-                if (remainingSeconds == 0) {
-                    remainingSeconds = selectedMinutes * 60
+                if (uiState.remainingSeconds == 0) {
+                    uiState = uiState.copy(
+                        remainingSeconds = uiState.selectedMinutes * 60
+                    )
                 }
 
-                if (!sessionStarted) {
+                if (!uiState.sessionStarted) {
                     playBell(context)
                 }
 
-                sessionStarted = true
-                isRunning = !isRunning
+                uiState = uiState.copy(
+                    sessionStarted = true,
+                    isRunning = !uiState.isRunning
+                )
             }
         ) {
             Text(
                 when {
-                    isRunning -> "Pause"
-                    sessionStarted -> "Resume"
+                    uiState.isRunning -> "Pause"
+                    uiState.sessionStarted -> "Resume"
                     else -> "Start Meditation"
                 }
             )
@@ -167,16 +168,26 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 
         // Reset button
         OutlinedButton(
-            enabled = sessionStarted,
+            enabled = uiState.sessionStarted,
             onClick = {
-                isRunning = false
-                sessionStarted = false
-                remainingSeconds = selectedMinutes * 60
+                uiState = uiState.copy(
+                    isRunning = false,
+                    sessionStarted = false,
+                    remainingSeconds = uiState.selectedMinutes * 60
+                )
+
             }
         ) {
             Text("Reset")
         }
     }
+}
+
+fun formatTime(seconds: Int): String {
+    val minutes = seconds / 60
+    val remainingSeconds = seconds % 60
+
+    return "%02d:%02d".format(minutes, remainingSeconds)
 }
 
 
