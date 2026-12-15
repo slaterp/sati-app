@@ -98,7 +98,7 @@ fun HomeScreen(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf(5, 10, 20, 30).forEach { minutes ->
+            listOf(1, 5, 10, 20).forEach { minutes ->
                 OutlinedButton(
                     enabled = !uiState.sessionStarted,
                     onClick = {
