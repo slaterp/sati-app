@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import android.content.Context
 import android.media.MediaPlayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,33 +56,12 @@ class MainActivity : ComponentActivity() {
 
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-
-    var uiState by remember {
-        mutableStateOf(TimerUiState())
-    }
-
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    timerViewModel: TimerViewModel = viewModel()
+) {
     val context = LocalContext.current
-
-    LaunchedEffect(uiState.isRunning) {
-        while (uiState.isRunning && uiState.remainingSeconds > 0) {
-            delay(1000L)
-
-            // Decrement the UI State's remaining seconds :)
-            uiState = uiState.copy(
-                remainingSeconds = uiState.remainingSeconds - 1
-            )
-        }
-
-        if (uiState.remainingSeconds == 0 && uiState.sessionStarted) {
-            playBell(context)
-
-            uiState = uiState.copy(
-                isRunning = false,
-                sessionStarted = false
-            )
-        }
-    }
+    val uiState = timerViewModel.uiState
 
     Column(
         modifier = modifier
@@ -122,13 +102,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 OutlinedButton(
                     enabled = !uiState.sessionStarted,
                     onClick = {
-
-                        uiState = uiState.copy(
-                            selectedMinutes = minutes,
-                            remainingSeconds = minutes * 60
-                        )
-
-
+                        timerViewModel.selectDuration(minutes)
                     }
                 ) {
                     Text("${minutes}m")
@@ -141,20 +115,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         // Start/Pause/Resume button
         Button(
             onClick = {
-                if (uiState.remainingSeconds == 0) {
-                    uiState = uiState.copy(
-                        remainingSeconds = uiState.selectedMinutes * 60
-                    )
-                }
+                if (uiState.isRunning) {
+                    timerViewModel.pause()
+                } else {
+                    if (!uiState.sessionStarted) {
+                        playBell(context)
+                    }
 
-                if (!uiState.sessionStarted) {
-                    playBell(context)
+                    timerViewModel.startOrResume()
                 }
-
-                uiState = uiState.copy(
-                    sessionStarted = true,
-                    isRunning = !uiState.isRunning
-                )
             }
         ) {
             Text(
@@ -170,15 +139,17 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         OutlinedButton(
             enabled = uiState.sessionStarted,
             onClick = {
-                uiState = uiState.copy(
-                    isRunning = false,
-                    sessionStarted = false,
-                    remainingSeconds = uiState.selectedMinutes * 60
-                )
-
+                timerViewModel.reset()
             }
         ) {
             Text("Reset")
+        }
+
+        // Play finishing bell
+        LaunchedEffect(uiState.remainingSeconds) {
+            if (uiState.remainingSeconds == 0) {
+                playBell(context)
+            }
         }
     }
 }
